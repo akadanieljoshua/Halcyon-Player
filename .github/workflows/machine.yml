@@ -6,9 +6,10 @@ on:
 permissions:
   contents: read
 env:
-  # v1.0.0 is checked against this Open-XY staging commit (SDK 1.26); development
-  # follows staging again after the release.
-  OPEN_XY_REF: 319a3145ab7fe6784182ce3bee466fb9ab1cb5be
+  # v1.1.0 is checked against this Open-XY staging commit (SDK 1.32, a machine's
+  # builder title); development follows staging again after the release.
+  OPEN_XY_REPOSITORY: etcetc000/open-xy
+  OPEN_XY_REF: 971fd997b2a6616ff36a3bbe9ee9530e6a528b42
 jobs:
   machine:
     runs-on: ubuntu-latest
@@ -18,7 +19,7 @@ jobs:
           path: machine
       - uses: actions/checkout@v4
         with:
-          repository: etcetc000/open-xy
+          repository: ${{ env.OPEN_XY_REPOSITORY }}
           ref: ${{ env.OPEN_XY_REF }}
           path: open-xy
       - uses: actions/setup-python@v5
@@ -41,7 +42,7 @@ jobs:
           path: machine
       - uses: actions/checkout@v4
         with:
-          repository: etcetc000/open-xy
+          repository: ${{ env.OPEN_XY_REPOSITORY }}
           ref: ${{ env.OPEN_XY_REF }}
           path: open-xy
       - uses: actions/setup-python@v5
