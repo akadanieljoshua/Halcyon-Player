@@ -23,44 +23,18 @@ void note_place(u32 semitone, u32 octaves, i32& x, i32& y) {
     y = panel::place_y[ring][place];
 }
 
-// 0..999 as text.
-void number(char* out, u32 capacity, u32 value, const char* suffix) {
-    char digits[8] = {};
-    u32 n = 0, hundreds = 0, tens = 0;
-    while (value >= 100) { value -= 100; ++hundreds; }
-    while (value >= 10) { value -= 10; ++tens; }
-    if (hundreds) digits[n++] = static_cast<char>('0' + hundreds);
-    if (hundreds || tens) digits[n++] = static_cast<char>('0' + tens);
-    digits[n++] = static_cast<char>('0' + value);
-    for (u32 i = 0; suffix[i] && n + 1 < sizeof digits; ++i) digits[n++] = suffix[i];
-    copy(out, capacity, digits);
-}
-
-// Rate: the note length on sync; on free, Halcyon Wander's step in seconds ("4.0s",
-// "0.25s", "63ms").
-inline void rate_caption(char* out, u32 capacity, const opxy::player::Controls& c) {
+// Rate follows note divisions on sync and the original step time on free.
+inline void rate_caption(char* out, u32 capacity, const Controls& c) {
+    const auto rate = params::Values{c.value}.rate();
+    opxy::text::TextBuilder caption(out, capacity);
     if (!clock_free(c)) {
-        copy(out, capacity, kRateNames[opxy::player::choice(c.value[2], kRates)]);
+        caption.append(kRateNames[rate.toChoice(kRates)]);
         return;
     }
-    const u32 ms = (free_frames(amount(c.value[2])) * 10u + 220u) / 441u;   // 50..4000
-    if (ms < 100) { number(out, capacity, ms, "ms"); return; }
-    char text[8] = {};
-    if (ms < 995) {                                                          // "0.43s": "425ms" is too wide
-        const u32 hundredths = (ms + 5u) / 10u;                              // 10..99
-        text[0] = '0'; text[1] = '.';
-        text[2] = static_cast<char>('0' + hundredths / 10u);
-        text[3] = static_cast<char>('0' + hundredths % 10u);
-        text[4] = 's';
-        copy(out, capacity, text);
-        return;
-    }
-    const u32 tenths = (ms + 50u) / 100u;                                    // 10..40
-    text[0] = static_cast<char>('0' + tenths / 10u);
-    text[1] = '.';
-    text[2] = static_cast<char>('0' + tenths % 10u);
-    text[3] = 's';
-    copy(out, capacity, text);
+    const u32 ms = (free_frames(amount(rate.toQ31())) * 10u + 220u) / 441u;
+    if (ms < 100) caption.appendInteger(ms).append("ms");
+    else if (ms < 995) caption.appendDecimal((ms + 5u) / 10u, 2).append("s");
+    else caption.appendDecimal((ms + 50u) / 100u, 1).append("s");
 }
 
 // Player steps in a Q10 time at the current tempo (120 BPM when unknown): 240 a beat.
@@ -79,34 +53,38 @@ inline void display_reset(DisplayState& state) {
     state.seen = kSecond;
 }
 
-inline void display(DisplayState& state, const State& s, const opxy::player::Controls& c, const Input& input, Frame& frame) {
+inline void display(DisplayState& state, const State& s, const opxy::player::Controls& c, const opxy::PlayerScreenInput& input, Frame& frame) {
     const Params p = read_params(c);
 
-    // The header: Scale, Chance, Rate, Gate; page 2 Deja vu, Length, Spread, Jitter.
-    static const char* const titles[8] = {"Scale", "Chance", "Rate", "Gate", "Deja vu", "Length", "Spread", "Jitter"};
-    char values[8][header_capacity] = {};
-    copy(values[0], header_capacity, kScaleShort[p.scale]);
-    number(values[1], header_capacity, opxy::player::choice(c.value[1], kChances) * 5u, "");
-    rate_caption(values[2], header_capacity, c);
-    if (p.gate >= kTie) copy(values[3], header_capacity, "tie");
-    else number(values[3], header_capacity, (p.gate + 1u) * 10u, "");
-    header_amount(values[4], header_capacity, c.value[4]);
-    number(values[5], header_capacity, p.length, "");
-    number(values[6], header_capacity, p.octaves, " oct");
-    header_amount(values[7], header_capacity, c.value[7]);
-    // While Shift is held the header names and shows the Shift row instead, as a
-    // synth's does: Hold and Clock on encoders 1 and 2.
-    static const opxy::u8 slots[2][4] = {{0, 1, 2, 3}, {4, 5, 6, 7}};
-    static const char* const shift_titles[8] = {"Hold", "Clock", "", "", "", "", "", ""};
-    char shift_values[8][header_capacity] = {};
-    copy(shift_values[0], header_capacity, hold_on(c) ? "on" : "off");
-    copy(shift_values[1], header_capacity, clock_free(c) ? "free" : "sync");
-    const struct { u32 held; } shift = {c.shift};
-    page_header(state.header, input, frame, titles, values, panel::bar0, slots, shift, shift_titles, shift_values);
+    if (input.isShiftHeld()) {
+        // Shift has no second row. Keep its four columns blank on page 2.
+        const char* titles[8] = {"", "", "", "", "", "", "", ""};
+        char values[8][header_capacity] = {};
+        for (u32 slot = params::kTable.kMainCount; slot < params::kTable.kCount; ++slot) {
+            const u32 i = slot - params::kTable.kMainCount;
+            const auto& parameter = params::kTable[slot];
+            titles[i] = parameter.label;
+            opxy::parameters::caption(parameter, c.shift_value[i], values[i], header_capacity);
+        }
+        page_header(state.header, input, frame, titles, values, panel::bar0);
+    } else {
+        opxy::ui::ParameterHeader<params::kTable> header(state.header);
+        header.setCaption(params::Id::Scale, kScaleShort[p.scale]);
+        char value[header_capacity];
+        rate_caption(value, header_capacity, c);
+        header.setCaption(params::Id::Rate, value);
+        // Keep the original rounded amounts, including 100 at full travel.
+        const params::Values controls{c.value};
+        header_amount(value, header_capacity, controls.dejavu().toQ31());
+        header.setCaption(params::Id::Dejavu, value);
+        header_amount(value, header_capacity, controls.jitter().toQ31());
+        header.setCaption(params::Id::Jitter, value);
+        header.draw(input, frame, panel::bar0);
+    }
 
     // The line the orrery follows: the oldest key's, as Halcyon Wander's followed the
     // first. A note it has not seen joins the trail; another key starts a new trail.
-    const i32 dt = clamp(input.elapsed, 0, 1024);
+    const i32 dt = clamp(input.elapsed(), 0, 1024);
     const u32 key = shown_key(s);
     const bool playing = key != kKeys;
     if (playing) {
@@ -136,7 +114,7 @@ inline void display(DisplayState& state, const State& s, const opxy::player::Con
 
     // Rings for the octaves in reach, and the scale's places on them.
     for (u32 ring = 0; ring < 4; ++ring) {
-        if (ring < p.octaves) place(frame, panel::ring0 + ring, panel::centre_x * unit, panel::centre_y * unit, unit, panel::shade_ring, stroke);
+        if (ring < p.octaves) place(frame, panel::ring0 + ring, panel::centre_x * unit, panel::centre_y * unit, unit, panel::shade_ring, Paint::stroke);
         else hide(frame, panel::ring0 + ring);
         for (u32 n = 0; n < 12; ++n) {
             const u32 node = panel::dot0_0 + ring * 12 + n;
@@ -144,7 +122,7 @@ inline void display(DisplayState& state, const State& s, const opxy::player::Con
             bool lit = false;
             for (u32 k = 0; k < kScaleSize[p.scale]; ++k) lit = lit || kScaleNotes[p.scale][k] == n;
             place(frame, node, panel::place_x[ring][n], panel::place_y[ring][n], lit ? unit : unit / 2,
-                  lit ? panel::shade_lit : panel::shade_dim, stroke);
+                  lit ? panel::shade_lit : panel::shade_dim, Paint::stroke);
         }
     }
 
@@ -171,15 +149,15 @@ inline void display(DisplayState& state, const State& s, const opxy::player::Con
             }
         }
         const u32 shade = k == 0 ? panel::shade_grey0 : panel::shade_grey0 + k;
-        place(frame, node, x, y, unit, shade > panel::shade_grey4 ? panel::shade_grey4 : shade, fill_and_stroke);
+        place(frame, node, x, y, unit, shade > panel::shade_grey4 ? panel::shade_grey4 : shade, Paint::fill_and_stroke);
     }
     // The sun's halo swells for a moment as each note sounds.
     // At most 21 / 16.65 times: the swell peaks on the faint circle, then eases back.
     const i32 swell = state.since < kSwell ? (kSwell - state.since) * 267 / kSwell : 0;
-    place(frame, panel::halo, panel::centre_x * unit, panel::centre_y * unit, unit + swell, panel::shade_grey2, stroke);
+    place(frame, panel::halo, panel::centre_x * unit, panel::centre_y * unit, unit + swell, panel::shade_grey2, Paint::stroke);
     // The sun brightens and grows while a line plays.
     place(frame, panel::sun, panel::centre_x * unit, panel::centre_y * unit, playing ? unit + unit / 4 : unit,
-          panel::shade_grey0, fill_and_stroke);
+          panel::shade_grey0, Paint::fill_and_stroke);
     for (u32 k = 0; k < 3; ++k) hide(frame, panel::ripple0 + k);
 
     // Hold (Shift + encoder 1), under the orrery.

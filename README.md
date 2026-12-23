@@ -103,7 +103,7 @@ branch keeps the SDK 1.16 page made of the SDK's 24 dots.
 ## Develop
 
 Keep the [Open-XY SDK](https://github.com/etcetc000/open-xy) beside this
-repository as `../open-xy`, on `staging` (SDK 1.26, a player's own drawn page),
+repository as `../open-xy`, on `staging` (SDK 2),
 then:
 
 ```

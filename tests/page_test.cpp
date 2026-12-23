@@ -23,8 +23,11 @@ struct Page {
         for (u32 n = 0; n < frames; ++n) {
             host.step(8);
             for (u32 i = 0; i < 8; ++i) input.slots[i] = host.controls.value[i];
-            for (u32 i = 0; i < 4; ++i) { input.shown[i] = static_cast<opxy::u8>(i); input.parameters[i] = host.controls.value[i]; }
-            wp::display(state, host.state, host.controls, input, frame);
+            for (u32 i = 0; i < 4; ++i) {
+                input.shown[i] = static_cast<opxy::u8>(input.line * 4 + i);
+                input.parameters[i] = host.controls.value[input.shown[i]];
+            }
+            wp::display(state, host.state, host.controls, opxy::PlayerScreenInput{input, false, {}, {}, {}}, frame);
             require(opxy::draw::valid(frame));
         }
     }
@@ -57,7 +60,7 @@ void header_scale_and_rings() {
     require(!std::strcmp(page.frame.texts[6].chars, "63ms"));
     page.host.clock_free(false);
     // Shift held: the header names the Shift row, Hold and Clock, and shows their settings.
-    page.host.controls.shift = 1;
+    page.input.shift = 1;
     page.tick();
     require(!std::strcmp(page.frame.texts[0].chars, "hold") && !std::strcmp(page.frame.texts[1].chars, "clock"));
     require(!std::strcmp(page.frame.texts[4].chars, "off") && !std::strcmp(page.frame.texts[5].chars, "sync"));
@@ -65,7 +68,7 @@ void header_scale_and_rings() {
     page.host.clock_free(true);
     page.tick();
     require(!std::strcmp(page.frame.texts[4].chars, "on") && !std::strcmp(page.frame.texts[5].chars, "free"));
-    page.host.controls.shift = 0;
+    page.input.shift = 0;
     page.host.hold(false);
     page.host.clock_free(false);
     page.tick();
@@ -83,6 +86,25 @@ void header_scale_and_rings() {
     page.host.hold(true);
     page.tick();
     require(!std::strcmp(page.frame.texts[panel::text_hold].chars, "hold"));
+}
+
+void second_page_amounts_and_shift() {
+    Page page;
+    page.input.line = 1;
+    page.input.reduced_motion = 1;
+    page.host.amount(4, 0);
+    page.host.amount(7, 1);
+    page.tick();
+    require(!std::strcmp(page.frame.texts[4].chars, "0"));
+    require(!std::strcmp(page.frame.texts[7].chars, "100"));
+
+    page.input.shift = 1;
+    page.tick();
+    for (u32 i = 0; i < 8; ++i) require(page.frame.texts[i].chars[0] == 0);
+    require(!std::strcmp(page.frame.texts[8].chars, "hold"));
+    require(!std::strcmp(page.frame.texts[9].chars, "clock"));
+    require(!std::strcmp(page.frame.texts[12].chars, "off"));
+    require(!std::strcmp(page.frame.texts[13].chars, "sync"));
 }
 
 void the_marble_lands_on_each_note_and_glides_to_the_next() {
@@ -159,6 +181,7 @@ void a_wider_note_sits_on_the_outer_ring() {
 
 int main() {
     header_scale_and_rings();
+    second_page_amounts_and_shift();
     the_marble_lands_on_each_note_and_glides_to_the_next();
     the_marble_lingers_a_second_after_the_last_key();
     a_wider_note_sits_on_the_outer_ring();

@@ -6,10 +6,8 @@ on:
 permissions:
   contents: read
 env:
-  # v1.1.0 is checked against this Open-XY staging commit (SDK 1.32, a machine's
-  # builder title); development follows staging again after the release.
   OPEN_XY_REPOSITORY: etcetc000/open-xy
-  OPEN_XY_REF: 971fd997b2a6616ff36a3bbe9ee9530e6a528b42
+  OPEN_XY_REF: e7097bbcaa525cb4422cd9380c1b9857d55a7843
 jobs:
   machine:
     runs-on: ubuntu-latest

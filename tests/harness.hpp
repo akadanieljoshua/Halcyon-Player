@@ -85,7 +85,7 @@ struct Host {
         player::Update change;
         u32 i = 0;
         for (; i < 8 && wp::update(state, controls, change); ++i) {
-            require(change.mode == player::Replace);
+            require(change.mode == player::UpdateMode::Replace);
             require(change.plan.count <= 1);   // one note, or none: Hold's stop of a latched root
             store(change.root, change.plan, true);
         }
