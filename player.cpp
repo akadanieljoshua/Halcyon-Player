@@ -7,7 +7,7 @@
 // holds. Deja vu and Length set how much it repeats itself, Spread how far it
 // roams, Jitter loosens its timing. Every held key wanders on its own line.
 //
-// How it plays through the SDK's player interface (opxy/player.hpp):
+// How it plays through the SDK's player interface (opxy/player/player.hpp):
 // - each held key owns one chord record, which holds the note its line is on;
 // - a step that sounds replaces that record's tone with the new note;
 // - update() is drained before every player step and after every press and
@@ -16,7 +16,8 @@
 //   "parked" tone, because an empty Replace would end the root for good.
 // Callbacks are bounded: no loops longer than the eight keys or sixteen steps,
 // no division, no allocation.
-#include <opxy/player.hpp>
+#include <opxy/player/Player.hpp>
+#include <opxy_generated/halcyon_player/parameters.hpp>
 
 namespace halcyon_player {
 using opxy::i32;
@@ -24,7 +25,6 @@ using opxy::u8;
 using opxy::u16;
 using opxy::u32;
 using opxy::player::Controls;
-using opxy::player::Display;
 using opxy::player::Plan;
 using opxy::player::Tone;
 using opxy::player::Update;
@@ -42,10 +42,7 @@ const u32 kRearmInterval = 32768;           // parked tones are renewed well bef
 const u32 kRates = 10;
 const u16 kRateSteps[kRates] = {1920, 960, 480, 240, 160, 120, 80, 60, 40, 30};
 const char kRateNames[kRates][6] = {"2/1", "1/1", "1/2", "1/4", "1/4t", "1/8", "1/8t", "1/16", "1/16t", "1/32"};
-const u32 kChances = 21;                     // 0..100 % in fives
-const u32 kGates = 11;                       // 10..100 % in tens, then tie
-const u32 kTie = kGates - 1;
-const u32 kSpreads = 4;                      // 1..4 octaves
+const u32 kTie = static_cast<u32>(params::Gate::Tie);
 
 // The scales, as in Halcyon Wander.
 const u32 kScales = 8;
@@ -75,9 +72,16 @@ struct Params {
 
 inline u32 amount(i32 v) { return v <= 0 ? 0u : static_cast<u32>(v) >> 16; }   // 0..32767
 
-// Clock (the shift row's second entry, Shift + encoder 2): sync steps Rate in note
-// lengths on the project tempo; free runs Halcyon Wander's own Rate, in seconds.
-inline bool clock_free(const Controls& c) { return opxy::player::choice(c.shift_value[1], 2) == 1; }
+// The player supplies the Shift words in a separate array.
+inline u32 shift_choice(const Controls& c, params::Id id) {
+    const u32 index = static_cast<u32>(id) - params::kTable.kMainCount;
+    return opxy::player::choice(c.shift_value[index], params::kTable[id].count);
+}
+
+// Clock selects note lengths at the project tempo or step times in seconds.
+inline bool clock_free(const Controls& c) {
+    return shift_choice(c, params::Id::Clock) == static_cast<u32>(params::Clock::Free);
+}
 
 // Halcyon Wander's mul_shift and Rate (journey.h), unchanged: one step every 4 s with
 // Rate fully down, then up to six octaves faster along its curve, in 44.1 kHz frames.
@@ -99,26 +103,29 @@ inline u32 free_frames(u32 rate) {
 // Those frames in player steps, which run at the tempo: 240 a beat, bpm_x10 * 0.4 a second.
 inline u32 free_steps(const Controls& c) {
     const u32 bpm_x10 = c.bpm_x10 ? c.bpm_x10 : 1200u;   // 120 BPM when unknown
-    const u32 steps = (free_frames(amount(c.value[2])) * bpm_x10 + 55125u) / 110250u;
+    const auto rate = params::Values{c.value}.rate();
+    const u32 steps = (free_frames(amount(rate.toQ31())) * bpm_x10 + 55125u) / 110250u;
     return steps ? steps : 1;
 }
 
 inline Params read_params(const Controls& c) {
-    using opxy::player::choice;
+    const params::Values controls{c.value};
     Params p = {};
-    p.interval = clock_free(c) ? free_steps(c) : kRateSteps[choice(c.value[2], kRates)];
-    p.chance = choice(c.value[1], kChances) * 5u * 335544u >> 10;   // percent to Q15, 100 % = 32768
-    p.scale = choice(c.value[0], kScales);
-    p.gate = choice(c.value[3], kGates);
-    p.dejavu = amount(c.value[4]);
-    p.length = 1u + choice(c.value[5], kLoop);
-    p.octaves = 1u + choice(c.value[6], kSpreads);
-    p.jitter = amount(c.value[7]);
+    p.interval = clock_free(c) ? free_steps(c) : kRateSteps[controls.rate().toChoice(kRates)];
+    p.chance = static_cast<u32>(controls.chance()) * 5u * 335544u >> 10;   // percent to Q15
+    p.scale = static_cast<u32>(controls.scale());
+    p.gate = static_cast<u32>(controls.gate());
+    p.dejavu = amount(controls.dejavu().toQ31());
+    p.length = 1u + static_cast<u32>(controls.length());
+    p.octaves = 1u + static_cast<u32>(controls.spread());
+    p.jitter = amount(controls.jitter().toQ31());
     return p;
 }
 
-// Hold: the shift row's one entry, Shift + encoder 1 (definition.json "shift").
-inline bool hold_on(const Controls& c) { return opxy::player::choice(c.shift_value[0], 2) == 1; }
+// Shift + encoder 1 controls Hold.
+inline bool hold_on(const Controls& c) {
+    return shift_choice(c, params::Id::Hold) == static_cast<u32>(params::Hold::On);
+}
 
 // --- The line (Halcyon Wander's journey.h, one per held key) ------------------------
 inline u32 hash(u32 x) {
@@ -401,7 +408,7 @@ bool update(State& s, const Controls& c, Update& change) {
         s.draining = 0;
         return false;
     }
-    change.mode = opxy::player::Replace;
+    change.mode = opxy::player::UpdateMode::Replace;
     change.plan.count = 1;
     if (s.stop_count) {
         change.root = s.stopping[--s.stop_count];

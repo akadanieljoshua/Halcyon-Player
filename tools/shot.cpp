@@ -1,7 +1,7 @@
 // Runs Halcyon and its own page on the host through a short performance at
 // 120 BPM, 30 frames a second, and prints every frame as JSON for tools/screens.py:
 // the page's nodes and texts, a caption, and the notes played.
-// g++ -std=c++11 -O2 -I ../open-xy/sdk/include tools/shot.cpp -o shot
+// g++ -std=c++17 -O2 -DOPXY_SDK_V2 -I .opxy/generated -I ../open-xy/sdk/include tools/shot.cpp -o shot
 #include "../tests/harness.hpp"
 #include "../display.cpp"
 
@@ -29,7 +29,7 @@ int main() {
         h.step(per);
         for (u32 i = 0; i < 8; ++i) input.slots[i] = h.controls.value[i];
         for (u32 i = 0; i < 4; ++i) { input.shown[i] = static_cast<opxy::u8>(i); input.parameters[i] = h.controls.value[i]; }
-        wp::display(state, h.state, h.controls, input, frame);
+        wp::display(state, h.state, h.controls, opxy::PlayerScreenInput{input, false, {}, {}, {}}, frame);
         if (!opxy::draw::valid(frame)) { std::fprintf(stderr, "invalid frame %u\n", n); return 1; }
         std::printf("%s{\"caption\":\"%s\",\"nodes\":[", n ? ",\n" : "", caption);
         for (u32 i = 0; i < wp::Frame::node_count; ++i) {

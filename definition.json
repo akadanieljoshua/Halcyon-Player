@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "halcyon_player",
   "name": "halcyon",
   "press": "page",
@@ -11,17 +11,43 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "minor",
-          "dorian",
-          "harm min",
-          "phrygian",
-          "lydian",
-          "major",
-          "maj pent",
-          "min pent"
+          {
+            "id": "minor",
+            "label": "minor"
+          },
+          {
+            "id": "dorian",
+            "label": "dorian"
+          },
+          {
+            "id": "harmMin",
+            "label": "harm min"
+          },
+          {
+            "id": "phrygian",
+            "label": "phrygian"
+          },
+          {
+            "id": "lydian",
+            "label": "lydian"
+          },
+          {
+            "id": "major",
+            "label": "major"
+          },
+          {
+            "id": "majPent",
+            "label": "maj pent"
+          },
+          {
+            "id": "minPent",
+            "label": "min pent"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 0,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "chance",
@@ -30,30 +56,95 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "0",
-          "5",
-          "10",
-          "15",
-          "20",
-          "25",
-          "30",
-          "35",
-          "40",
-          "45",
-          "50",
-          "55",
-          "60",
-          "65",
-          "70",
-          "75",
-          "80",
-          "85",
-          "90",
-          "95",
-          "100"
+          {
+            "id": "choice0",
+            "label": "0"
+          },
+          {
+            "id": "choice1",
+            "label": "5"
+          },
+          {
+            "id": "choice2",
+            "label": "10"
+          },
+          {
+            "id": "choice3",
+            "label": "15"
+          },
+          {
+            "id": "choice4",
+            "label": "20"
+          },
+          {
+            "id": "choice5",
+            "label": "25"
+          },
+          {
+            "id": "choice6",
+            "label": "30"
+          },
+          {
+            "id": "choice7",
+            "label": "35"
+          },
+          {
+            "id": "choice8",
+            "label": "40"
+          },
+          {
+            "id": "choice9",
+            "label": "45"
+          },
+          {
+            "id": "choice10",
+            "label": "50"
+          },
+          {
+            "id": "choice11",
+            "label": "55"
+          },
+          {
+            "id": "choice12",
+            "label": "60"
+          },
+          {
+            "id": "choice13",
+            "label": "65"
+          },
+          {
+            "id": "choice14",
+            "label": "70"
+          },
+          {
+            "id": "choice15",
+            "label": "75"
+          },
+          {
+            "id": "choice16",
+            "label": "80"
+          },
+          {
+            "id": "choice17",
+            "label": "85"
+          },
+          {
+            "id": "choice18",
+            "label": "90"
+          },
+          {
+            "id": "choice19",
+            "label": "95"
+          },
+          {
+            "id": "choice20",
+            "label": "100"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 1,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "rate",
@@ -64,7 +155,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 2,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "gate",
@@ -73,20 +166,55 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "10",
-          "20",
-          "30",
-          "40",
-          "50",
-          "60",
-          "70",
-          "80",
-          "90",
-          "100",
-          "tie"
+          {
+            "id": "choice0",
+            "label": "10"
+          },
+          {
+            "id": "choice1",
+            "label": "20"
+          },
+          {
+            "id": "choice2",
+            "label": "30"
+          },
+          {
+            "id": "choice3",
+            "label": "40"
+          },
+          {
+            "id": "choice4",
+            "label": "50"
+          },
+          {
+            "id": "choice5",
+            "label": "60"
+          },
+          {
+            "id": "choice6",
+            "label": "70"
+          },
+          {
+            "id": "choice7",
+            "label": "80"
+          },
+          {
+            "id": "choice8",
+            "label": "90"
+          },
+          {
+            "id": "choice9",
+            "label": "100"
+          },
+          {
+            "id": "tie",
+            "label": "tie"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 3,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "dejavu",
@@ -97,7 +225,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 4,
+      "unit": "none",
+      "caption": "stock00to99"
     },
     {
       "id": "length",
@@ -106,25 +236,75 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "1",
-          "2",
-          "3",
-          "4",
-          "5",
-          "6",
-          "7",
-          "8",
-          "9",
-          "10",
-          "11",
-          "12",
-          "13",
-          "14",
-          "15",
-          "16"
+          {
+            "id": "choice0",
+            "label": "1"
+          },
+          {
+            "id": "choice1",
+            "label": "2"
+          },
+          {
+            "id": "choice2",
+            "label": "3"
+          },
+          {
+            "id": "choice3",
+            "label": "4"
+          },
+          {
+            "id": "choice4",
+            "label": "5"
+          },
+          {
+            "id": "choice5",
+            "label": "6"
+          },
+          {
+            "id": "choice6",
+            "label": "7"
+          },
+          {
+            "id": "choice7",
+            "label": "8"
+          },
+          {
+            "id": "choice8",
+            "label": "9"
+          },
+          {
+            "id": "choice9",
+            "label": "10"
+          },
+          {
+            "id": "choice10",
+            "label": "11"
+          },
+          {
+            "id": "choice11",
+            "label": "12"
+          },
+          {
+            "id": "choice12",
+            "label": "13"
+          },
+          {
+            "id": "choice13",
+            "label": "14"
+          },
+          {
+            "id": "choice14",
+            "label": "15"
+          },
+          {
+            "id": "choice15",
+            "label": "16"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 5,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "spread",
@@ -133,13 +313,27 @@
       "mapping": {
         "kind": "enum",
         "labels": [
-          "1 oct",
-          "2 oct",
-          "3 oct",
-          "4 oct"
+          {
+            "id": "choice0",
+            "label": "1 oct"
+          },
+          {
+            "id": "choice1",
+            "label": "2 oct"
+          },
+          {
+            "id": "choice2",
+            "label": "3 oct"
+          },
+          {
+            "id": "choice3",
+            "label": "4 oct"
+          }
         ]
       },
-      "display": "enum"
+      "slot": 6,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "jitter",
@@ -150,7 +344,9 @@
         "minimum": 0,
         "maximum": 1
       },
-      "display": "percent"
+      "slot": 7,
+      "unit": "none",
+      "caption": "stock00to99"
     }
   ],
   "shift": [
@@ -158,27 +354,43 @@
       "id": "hold",
       "label": "Hold",
       "default": 0,
-      "display": "enum",
       "mapping": {
         "kind": "enum",
         "labels": [
-          "off",
-          "on"
+          {
+            "id": "off",
+            "label": "off"
+          },
+          {
+            "id": "on",
+            "label": "on"
+          }
         ]
-      }
+      },
+      "slot": 0,
+      "unit": "none",
+      "caption": "enumLabel"
     },
     {
       "id": "clock",
       "label": "Clock",
       "default": 0,
-      "display": "enum",
       "mapping": {
         "kind": "enum",
         "labels": [
-          "sync",
-          "free"
+          {
+            "id": "sync",
+            "label": "sync"
+          },
+          {
+            "id": "free",
+            "label": "free"
+          }
         ]
-      }
+      },
+      "slot": 1,
+      "unit": "none",
+      "caption": "enumLabel"
     }
   ],
   "presets": {},
@@ -192,5 +404,132 @@
       "texts": 17,
       "palette": 9
     }
+  },
+  "savedOrder": {
+    "parameters": [
+      [
+        "scale",
+        false,
+        [
+          "minor",
+          "dorian",
+          "harmMin",
+          "phrygian",
+          "lydian",
+          "major",
+          "majPent",
+          "minPent"
+        ]
+      ],
+      [
+        "chance",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3",
+          "choice4",
+          "choice5",
+          "choice6",
+          "choice7",
+          "choice8",
+          "choice9",
+          "choice10",
+          "choice11",
+          "choice12",
+          "choice13",
+          "choice14",
+          "choice15",
+          "choice16",
+          "choice17",
+          "choice18",
+          "choice19",
+          "choice20"
+        ]
+      ],
+      [
+        "rate",
+        false,
+        []
+      ],
+      [
+        "gate",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3",
+          "choice4",
+          "choice5",
+          "choice6",
+          "choice7",
+          "choice8",
+          "choice9",
+          "tie"
+        ]
+      ],
+      [
+        "dejavu",
+        false,
+        []
+      ],
+      [
+        "length",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3",
+          "choice4",
+          "choice5",
+          "choice6",
+          "choice7",
+          "choice8",
+          "choice9",
+          "choice10",
+          "choice11",
+          "choice12",
+          "choice13",
+          "choice14",
+          "choice15"
+        ]
+      ],
+      [
+        "spread",
+        false,
+        [
+          "choice0",
+          "choice1",
+          "choice2",
+          "choice3"
+        ]
+      ],
+      [
+        "jitter",
+        false,
+        []
+      ]
+    ],
+    "shift": [
+      [
+        "hold",
+        false,
+        [
+          "off",
+          "on"
+        ]
+      ],
+      [
+        "clock",
+        false,
+        [
+          "sync",
+          "free"
+        ]
+      ]
+    ]
   }
 }
